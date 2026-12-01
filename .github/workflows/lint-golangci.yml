@@ -16,17 +16,11 @@ jobs:
         with:
           go-version-file: 'go.mod'
           cache: false
-      - name: Get configuration
-        uses: ./.github/actions/configuration
-        id: configuration
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+      - name: Install yq
+        uses: kyma-project/lifecycle-manager/.github/actions/install-yq@0f253f8be7bd16bda915951cc6a52ac2b369fa00 # main
         with:
-          version: v${{ steps.configuration.outputs.golangci_lint_version }}
-          args: --verbose
-      - name: golangci-lint for api module
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
-        with:
-          version: v${{ steps.configuration.outputs.golangci_lint_version }}
-          args: --verbose
-          working-directory: ./api
+          yq_version: 4.45.1
+      - name: Run lint
+        run: make lint
+        env:
+          GOSUMDB: sum.golang.org
