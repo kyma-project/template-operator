@@ -172,7 +172,7 @@ install-golangci-lint:
 	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b $(LOCALBIN) $(GOLANG_CI_LINT_VERSION)
 
 .PHONY: lint
-lint: install-golangci-lint## Download & Build & Run golangci-lint against code.
+lint: install-golangci-lint ## Download & Build & Run golangci-lint against code.
 	$(LOCALBIN)/golangci-lint run --verbose -c .golangci.yaml
 	cd api && $(LOCALBIN)/golangci-lint run --verbose -c ../.golangci.yaml
 
