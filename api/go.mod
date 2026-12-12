@@ -2,7 +2,7 @@ module github.com/kyma-project/template-operator/api
 
 go 1.27.5
 
-require k8s.io/apimachinery v0.37.3
+require k8s.io/apimachinery v0.37.4
 
 require (
 	github.com/fxamacker/cbor/v2 v2.9.1 // indirect
@@ -12,8 +12,8 @@ require (
 	github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee // indirect
 	github.com/x448/float16 v0.8.4 // indirect
 	go.yaml.in/yaml/v2 v2.4.4 // indirect
-	golang.org/x/net v0.57.0 // indirect
-	golang.org/x/text v0.40.0 // indirect
+	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/text v0.43.0 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
 	k8s.io/klog/v2 v2.140.0 // indirect
 	k8s.io/kube-openapi v0.0.0-20260721132016-d427ff9ee9ad // indirect
