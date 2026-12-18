@@ -34,9 +34,14 @@ jobs:
         with:
           fetch-depth: 0
       - name: Validate the release tag
-        run: ./.github/scripts/release/validate_release_tag.sh ${{ github.event.inputs.name }}
+        env:
+          NAME: ${{ github.event.inputs.name }}
+        run: ./.github/scripts/release/validate_release_tag.sh "$NAME"
       - name: Check if release doesn't exist yet
-        run: ./.github/scripts/release/get_release_by_tag.sh ${{ github.event.inputs.name }} ${{ secrets.GITHUB_TOKEN }}
+        env:
+          NAME: ${{ github.event.inputs.name }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./.github/scripts/release/get_release_by_tag.sh "$NAME" "$GITHUB_TOKEN"
 
   bump-images:
     name: Bump sec-scanners-config.yaml images
@@ -59,21 +64,24 @@ jobs:
           repository: kyma-project/lifecycle-manager
           path: lifecycle-manager
       - name: Bump sec-scanners-config.yaml images
+        env:
+          NAME: ${{ github.event.inputs.name }}
         run: |
           ./lifecycle-manager/.github/scripts/release/bump_sec_scanners_versions.sh \
-            ${{ github.event.inputs.name }} \
+            "$NAME" \
             europe-docker.pkg.dev/kyma-project/prod/template-operator \
             sec-scanners-config.yaml
       - name: Push version bump branch and open PR
         id: open-pr
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ github.event.inputs.name }}
         run: |
           # Configure git
           git config --local user.email "jellyfish-bot@users.noreply.github.com"
           git config --local user.name "jellyfish-bot"
 
-          if PR_NUMBER=$(./lifecycle-manager/.github/scripts/release/create_sec_scanners_config_bump_pr.sh ${{ github.event.inputs.name }}); then
+          if PR_NUMBER=$(./lifecycle-manager/.github/scripts/release/create_sec_scanners_config_bump_pr.sh "$NAME"); then
             echo "pr_number=${PR_NUMBER}" >> "$GITHUB_OUTPUT"
           else
             echo "❌ Failed to create PR for sec-scanners-config.yaml bump"
@@ -101,11 +109,13 @@ jobs:
       - name: Wait for PR to be merged
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./lifecycle-manager/.github/scripts/release/wait_for_pr_merge.sh ${{ needs.bump-images.outputs.pr_number }}
+          PR_NUMBER: ${{ needs.bump-images.outputs.pr_number }}
+        run: ./lifecycle-manager/.github/scripts/release/wait_for_pr_merge.sh "$PR_NUMBER"
       - name: Delete merged branch
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./lifecycle-manager/.github/scripts/release/delete_sec_scanners_config_pr_branch.sh ${{ github.event.inputs.name }}
+          NAME: ${{ github.event.inputs.name }}
+        run: ./lifecycle-manager/.github/scripts/release/delete_sec_scanners_config_pr_branch.sh "$NAME"
 
   draft-release:
     name: Draft release
@@ -125,18 +135,23 @@ jobs:
       - name: Create changelog
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./.github/scripts/release/create_changelog.sh ${{ github.event.inputs.name }} ${{ github.event.inputs.since }}
+          NAME: ${{ github.event.inputs.name }}
+          SINCE: ${{ github.event.inputs.since }}
+        run: ./.github/scripts/release/create_changelog.sh "$NAME" "$SINCE"
       - name: Draft release
         id: draft-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ github.event.inputs.name }}
         run: |
-          RELEASE_ID=$(./.github/scripts/release/draft_release.sh ${{ github.event.inputs.name }})
+          RELEASE_ID=$(./.github/scripts/release/draft_release.sh "$NAME")
           echo "release_id=$RELEASE_ID" >> $GITHUB_OUTPUT
       - name: Create tag
+        env:
+          NAME: ${{ github.event.inputs.name }}
         run: |
-          git tag ${{ github.event.inputs.name }}
-          git push origin ${{ github.event.inputs.name }} --tags
+          git tag "$NAME"
+          git push origin "$NAME" --tags
       - name: Create release assets
         id: create-assets
         env:
@@ -175,8 +190,10 @@ jobs:
         env:
           ITERATIONS: 40
           SLEEP_SECONDS: 30
-        run: ./.github/scripts/release/wait_for_image.sh ${{ env.IMAGE_REPO }}:${{ github.event.inputs.name }} ${{ env.ITERATIONS }} ${{ env.SLEEP_SECONDS }}
+          IMG: ${{ env.IMAGE_REPO }}:${{ github.event.inputs.name }}
+        run: ./.github/scripts/release/wait_for_image.sh "$IMG" "$ITERATIONS" "$SLEEP_SECONDS"
       - name: Publish release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./.github/scripts/release/publish_release.sh ${{ needs.draft-release.outputs.release_id }}
+          RELEASE_ID: ${{ needs.draft-release.outputs.release_id }}
+        run: ./.github/scripts/release/publish_release.sh "$RELEASE_ID"
